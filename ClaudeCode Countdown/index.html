@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monkey Countdown</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brown: #c68642;
+    --dark-brown: #8B5E3C;
+    --light-tan: #f5cba7;
+    --green-dark: #1a3a2a;
+    --green-mid: #2d6a4f;
+    --green-light: #52b788;
+    --gold: #d4ac0d;
+    --card-bg: #1a1a2e;
+    --card-text: #ffd700;
+    --card-seam: #0d0d1a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #0d2b1a 0%, #1a3a2a 40%, #0d1f3a 100%);
+    font-family: 'Nunito', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ── Setup Panel ── */
+  #setup-panel {
+    text-align: center;
+    padding: 48px 56px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 24px;
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    max-width: 520px;
+    width: 90vw;
+  }
+
+  #setup-panel h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.6rem;
+    color: var(--gold);
+    margin-bottom: 8px;
+    text-shadow: 0 2px 12px rgba(212,172,13,0.4);
+  }
+
+  .subtitle {
+    color: rgba(255,255,255,0.55);
+    font-size: 0.95rem;
+    margin-bottom: 36px;
+  }
+
+  .input-group {
+    margin-bottom: 20px;
+    text-align: left;
+  }
+
+  .input-group label {
+    display: block;
+    color: var(--green-light);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .input-group input[type="datetime-local"] {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 2px solid rgba(82,183,136,0.3);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    outline: none;
+    transition: border-color 0.2s;
+    color-scheme: dark;
+  }
+
+  .input-group input[type="datetime-local"]:focus {
+    border-color: var(--green-light);
+  }
+
+  #error-msg {
+    color: #ff6b6b;
+    font-size: 0.88rem;
+    margin-bottom: 16px;
+    min-height: 20px;
+  }
+
+  #start-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, var(--green-mid), var(--green-light));
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 6px 20px rgba(82,183,136,0.35);
+  }
+
+  #start-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(82,183,136,0.45); }
+  #start-btn:active { transform: translateY(0); }
+
+  /* ── Countdown Panel ── */
+  #countdown {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .countdown-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    color: var(--gold);
+    margin-bottom: 32px;
+    text-shadow: 0 2px 12px rgba(212,172,13,0.4);
+    text-align: center;
+  }
+
+  .units-row {
+    display: flex;
+    gap: 24px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .unit-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .unit-label {
+    color: var(--green-light);
+    font-weight: 800;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 10px;
+  }
+
+  /* ── Flip Card ── */
+  .flip-card-wrap {
+    perspective: 600px;
+    position: relative;
+    width: 88px;
+    height: 112px;
+    margin-top: -4px;
+  }
+
+  .flip-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    overflow: visible;
+  }
+
+  .flip-card-inner {
+    isolation: isolate;
+  }
+
+  .card-half {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    overflow: hidden;
+    background: white;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .card-half.top-half {
+    top: 0;
+    border-radius: 10px 10px 0 0;
+    border-bottom: 1.5px solid #ccc;
+    align-items: flex-end;
+  }
+
+  .card-half.bottom-half {
+    top: 50%;
+    border-radius: 0 0 10px 10px;
+    align-items: flex-start;
+    border-top: 1.5px solid #ccc;
+  }
+
+  .card-half span {
+    font-family: 'Fredoka One', cursive;
+    font-size: 4rem;
+    line-height: 1;
+    display: block;
+    width: 100%;
+    text-align: center;
+    position: absolute;
+  }
+
+  /* Bottom half: solid gold numbers */
+  .card-half.bottom-half span {
+    color: var(--card-text);
+    text-shadow: 0 0 20px rgba(255,215,0,0.4);
+    top: 0;
+  }
+
+  /* Top half: transparent knockout numbers */
+  .card-half.top-half span {
+    color: black;
+    mix-blend-mode: destination-out;
+    bottom: 0;
+  }
+
+  .card-flip-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    overflow: hidden;
+    background: white;
+    border-radius: 10px 10px 0 0;
+    border-bottom: 1.5px solid #ccc;
+    transform-origin: bottom center;
+    animation: flipTop 0.3s ease-in forwards;
+    z-index: 10;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    isolation: isolate;
+  }
+
+  .card-flip-top span {
+    font-family: 'Fredoka One', cursive;
+    font-size: 4rem;
+    line-height: 1;
+    color: black;
+    mix-blend-mode: destination-out;
+    display: block;
+    width: 100%;
+    text-align: center;
+    position: absolute;
+    bottom: 0;
+  }
+
+  .card-flip-bottom {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    overflow: hidden;
+    background: white;
+    border-radius: 0 0 10px 10px;
+    border-top: 1.5px solid #ccc;
+    transform-origin: top center;
+    transform: rotateX(90deg);
+    animation: flipBottom 0.3s ease-out 0.3s forwards;
+    z-index: 10;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .card-flip-bottom span {
+    font-family: 'Fredoka One', cursive;
+    font-size: 4rem;
+    line-height: 1;
+    color: var(--card-text);
+    text-shadow: 0 0 20px rgba(255,215,0,0.4);
+    display: block;
+    width: 100%;
+    text-align: center;
+    position: absolute;
+    top: 0;
+  }
+
+  @keyframes flipTop {
+    from { transform: rotateX(0deg); }
+    to   { transform: rotateX(-90deg); }
+  }
+
+  @keyframes flipBottom {
+    from { transform: rotateX(90deg); }
+    to   { transform: rotateX(0deg); }
+  }
+
+  .reset-btn {
+    margin-top: 36px;
+    background: transparent;
+    border: 2px solid rgba(82,183,136,0.4);
+    color: var(--green-light);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .reset-btn:hover { border-color: var(--green-light); color: #fff; }
+
+  /* ── Expired Panel ── */
+  #expired-panel {
+    text-align: center;
+    padding: 40px;
+  }
+
+  .expired-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 3rem;
+    color: var(--gold);
+    margin-bottom: 40px;
+    text-shadow: 0 2px 24px rgba(212,172,13,0.6);
+    animation: pulse-text 1s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse-text {
+    from { transform: scale(1); }
+    to   { transform: scale(1.06); }
+  }
+
+  .cymbal-stage {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 20px;
+    position: relative;
+  }
+
+  .clang-star {
+    position: absolute;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    animation: clang-pulse 0.4s ease-out infinite alternate;
+  }
+
+  @keyframes clang-pulse {
+    from { opacity: 0; transform: translateX(-50%) scale(0.5); }
+    to   { opacity: 1; transform: translateX(-50%) scale(1.2); }
+  }
+
+  /* Both arms animate inward to clap */
+  .cymbal-monkey-left .cymbal-arm-left,
+  .cymbal-monkey-right .cymbal-arm-left {
+    transform-origin: 48px 140px;
+    animation: clap-left 0.4s ease-in-out infinite alternate;
+  }
+
+  .cymbal-monkey-left .cymbal-arm-right,
+  .cymbal-monkey-right .cymbal-arm-right {
+    transform-origin: 112px 140px;
+    animation: clap-right 0.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes clap-left {
+    from { transform: rotate(-30deg); }
+    to   { transform: rotate(22deg); }
+  }
+
+  @keyframes clap-right {
+    from { transform: rotate(30deg); }
+    to   { transform: rotate(-22deg); }
+  }
+
+  /* Subtle bounce on the cymbal monkey bodies */
+  .cymbal-monkey-left, .cymbal-monkey-right {
+    animation: monkey-bounce 0.4s ease-in-out infinite alternate;
+  }
+
+  .cymbal-monkey-right {
+    animation-delay: 0.2s;
+  }
+
+  @keyframes monkey-bounce {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-8px); }
+  }
+
+  .cymbal-reset-btn {
+    display: block;
+    margin: 40px auto 0;
+    background: transparent;
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 10px 32px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .cymbal-reset-btn:hover { background: var(--gold); color: #1a1a2e; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .units-row { gap: 12px; }
+    .flip-card-wrap { width: 70px; height: 90px; }
+    .card-half span, .card-flip-top span, .card-flip-bottom span { font-size: 3.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SETUP PANEL ══════════════ -->
+<div id="setup-panel">
+  <h1>🐒 Monkey Countdown</h1>
+  <p class="subtitle">Set your dates and let the monkeys count it down!</p>
+
+  <div class="input-group">
+    <label>Count From</label>
+    <input type="datetime-local" id="from-dt">
+  </div>
+  <div class="input-group">
+    <label>Count To</label>
+    <input type="datetime-local" id="to-dt">
+  </div>
+
+  <p id="error-msg"></p>
+  <button id="start-btn" onclick="startCountdown()">Start the Countdown!</button>
+</div>
+
+<!-- ══════════════ COUNTDOWN PANEL ══════════════ -->
+<div id="countdown" class="hidden">
+  <div class="countdown-title">⏳ Counting Down...</div>
+
+  <div class="units-row">
+    <!-- DAYS -->
+    <div class="unit-group">
+      <svg width="110" height="160" viewBox="0 0 110 160" xmlns="http://www.w3.org/2000/svg">
+        <!-- Tail -->
+        <path d="M 68 130 Q 95 120 90 100 Q 85 85 75 90" stroke="#8B5E3C" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- Body -->
+        <ellipse cx="55" cy="118" rx="32" ry="36" fill="#c68642"/>
+        <!-- Tummy -->
+        <ellipse cx="55" cy="122" rx="18" ry="22" fill="#f5cba7"/>
+        <!-- Left arm (holds card left side) -->
+        <path d="M 26 105 Q 8 115 6 148" stroke="#c68642" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <!-- Right arm (holds card right side) -->
+        <path d="M 84 105 Q 102 115 104 148" stroke="#c68642" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <!-- Left hand -->
+        <circle cx="6" cy="150" r="8" fill="#c68642"/>
+        <!-- Right hand -->
+        <circle cx="104" cy="150" r="8" fill="#c68642"/>
+        <!-- Head -->
+        <circle cx="55" cy="72" r="32" fill="#c68642"/>
+        <!-- Left ear outer -->
+        <circle cx="25" cy="74" r="12" fill="#c68642"/>
+        <!-- Left ear inner -->
+        <circle cx="25" cy="74" r="7" fill="#f5cba7"/>
+        <!-- Right ear outer -->
+        <circle cx="85" cy="74" r="12" fill="#c68642"/>
+        <!-- Right ear inner -->
+        <circle cx="85" cy="74" r="7" fill="#f5cba7"/>
+        <!-- Face patch -->
+        <ellipse cx="55" cy="80" rx="18" ry="14" fill="#f5cba7"/>
+        <!-- Left eye white -->
+        <circle cx="45" cy="67" r="7" fill="white"/>
+        <!-- Right eye white -->
+        <circle cx="65" cy="67" r="7" fill="white"/>
+        <!-- Left pupil -->
+        <circle cx="46" cy="68" r="4" fill="#1a1a1a"/>
+        <!-- Right pupil -->
+        <circle cx="66" cy="68" r="4" fill="#1a1a1a"/>
+        <!-- Eye shine L -->
+        <circle cx="48" cy="66" r="1.5" fill="white"/>
+        <!-- Eye shine R -->
+        <circle cx="68" cy="66" r="1.5" fill="white"/>
+        <!-- Left eyebrow -->
+        <path d="M 41 60 Q 45 57 49 60" stroke="#5a3010" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <!-- Right eyebrow -->
+        <path d="M 61 60 Q 65 57 69 60" stroke="#5a3010" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <!-- Nose -->
+        <circle cx="51" cy="76" r="2.5" fill="#8B5E3C"/>
+        <circle cx="59" cy="76" r="2.5" fill="#8B5E3C"/>
+        <!-- Smile -->
+        <path d="M 47 83 Q 55 90 63 83" stroke="#8B5E3C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="flip-card-wrap">
+        <div class="flip-card-inner" id="card-days" data-value="">
+          <div class="card-half top-half" id="top-days"><span>00</span></div>
+          <div class="card-half bottom-half" id="bot-days"><span>00</span></div>
+        </div>
+      </div>
+      <div class="unit-label">Days</div>
+    </div>
+
+    <!-- HOURS -->
+    <div class="unit-group">
+      <svg width="110" height="160" viewBox="0 0 110 160" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 68 130 Q 95 120 90 100 Q 85 85 75 90" stroke="#8B5E3C" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="55" cy="118" rx="32" ry="36" fill="#c68642"/>
+        <ellipse cx="55" cy="122" rx="18" ry="22" fill="#f5cba7"/>
+        <path d="M 26 105 Q 8 115 6 148" stroke="#c68642" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M 84 105 Q 102 115 104 148" stroke="#c68642" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <circle cx="6" cy="150" r="8" fill="#c68642"/>
+        <circle cx="104" cy="150" r="8" fill="#c68642"/>
+        <circle cx="55" cy="72" r="32" fill="#c68642"/>
+        <circle cx="25" cy="74" r="12" fill="#c68642"/>
+        <circle cx="25" cy="74" r="7" fill="#f5cba7"/>
+        <circle cx="85" cy="74" r="12" fill="#c68642"/>
+        <circle cx="85" cy="74" r="7" fill="#f5cba7"/>
+        <ellipse cx="55" cy="80" rx="18" ry="14" fill="#f5cba7"/>
+        <circle cx="45" cy="67" r="7" fill="white"/>
+        <circle cx="65" cy="67" r="7" fill="white"/>
+        <circle cx="46" cy="68" r="4" fill="#1a1a1a"/>
+        <circle cx="66" cy="68" r="4" fill="#1a1a1a"/>
+        <circle cx="48" cy="66" r="1.5" fill="white"/>
+        <circle cx="68" cy="66" r="1.5" fill="white"/>
+        <path d="M 41 60 Q 45 57 49 60" stroke="#5a3010" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 61 60 Q 65 57 69 60" stroke="#5a3010" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="51" cy="76" r="2.5" fill="#8B5E3C"/>
+        <circle cx="59" cy="76" r="2.5" fill="#8B5E3C"/>
+        <path d="M 47 83 Q 55 90 63 83" stroke="#8B5E3C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="flip-card-wrap">
+        <div class="flip-card-inner" id="card-hours" data-value="">
+          <div class="card-half top-half" id="top-hours"><span>00</span></div>
+          <div class="card-half bottom-half" id="bot-hours"><span>00</span></div>
+        </div>
+      </div>
+      <div class="unit-label">Hours</div>
+    </div>
+
+    <!-- MINUTES -->
+    <div class="unit-group">
+      <svg width="110" height="160" viewBox="0 0 110 160" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 68 130 Q 95 120 90 100 Q 85 85 75 90" stroke="#8B5E3C" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="55" cy="118" rx="32" ry="36" fill="#c68642"/>
+        <ellipse cx="55" cy="122" rx="18" ry="22" fill="#f5cba7"/>
+        <path d="M 26 105 Q 8 115 6 148" stroke="#c68642" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M 84 105 Q 102 115 104 148" stroke="#c68642" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <circle cx="6" cy="150" r="8" fill="#c68642"/>
+        <circle cx="104" cy="150" r="8" fill="#c68642"/>
+        <circle cx="55" cy="72" r="32" fill="#c68642"/>
+        <circle cx="25" cy="74" r="12" fill="#c68642"/>
+        <circle cx="25" cy="74" r="7" fill="#f5cba7"/>
+        <circle cx="85" cy="74" r="12" fill="#c68642"/>
+        <circle cx="85" cy="74" r="7" fill="#f5cba7"/>
+        <ellipse cx="55" cy="80" rx="18" ry="14" fill="#f5cba7"/>
+        <circle cx="45" cy="67" r="7" fill="white"/>
+        <circle cx="65" cy="67" r="7" fill="white"/>
+        <circle cx="46" cy="68" r="4" fill="#1a1a1a"/>
+        <circle cx="66" cy="68" r="4" fill="#1a1a1a"/>
+        <circle cx="48" cy="66" r="1.5" fill="white"/>
+        <circle cx="68" cy="66" r="1.5" fill="white"/>
+        <path d="M 41 60 Q 45 57 49 60" stroke="#5a3010" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 61 60 Q 65 57 69 60" stroke="#5a3010" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="51" cy="76" r="2.5" fill="#8B5E3C"/>
+        <circle cx="59" cy="76" r="2.5" fill="#8B5E3C"/>
+        <path d="M 47 83 Q 55 90 63 83" stroke="#8B5E3C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="flip-card-wrap">
+        <div class="flip-card-inner" id="card-minutes" data-value="">
+          <div class="card-half top-half" id="top-minutes"><span>00</span></div>
+          <div class="card-half bottom-half" id="bot-minutes"><span>00</span></div>
+        </div>
+      </div>
+      <div class="unit-label">Minutes</div>
+    </div>
+
+    <!-- SECONDS -->
+    <div class="unit-group">
+      <svg width="110" height="160" viewBox="0 0 110 160" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 68 130 Q 95 120 90 100 Q 85 85 75 90" stroke="#8B5E3C" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="55" cy="118" rx="32" ry="36" fill="#c68642"/>
+        <ellipse cx="55" cy="122" rx="18" ry="22" fill="#f5cba7"/>
+        <path d="M 26 105 Q 8 115 6 148" stroke="#c68642" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M 84 105 Q 102 115 104 148" stroke="#c68642" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <circle cx="6" cy="150" r="8" fill="#c68642"/>
+        <circle cx="104" cy="150" r="8" fill="#c68642"/>
+        <circle cx="55" cy="72" r="32" fill="#c68642"/>
+        <circle cx="25" cy="74" r="12" fill="#c68642"/>
+        <circle cx="25" cy="74" r="7" fill="#f5cba7"/>
+        <circle cx="85" cy="74" r="12" fill="#c68642"/>
+        <circle cx="85" cy="74" r="7" fill="#f5cba7"/>
+        <ellipse cx="55" cy="80" rx="18" ry="14" fill="#f5cba7"/>
+        <circle cx="45" cy="67" r="7" fill="white"/>
+        <circle cx="65" cy="67" r="7" fill="white"/>
+        <circle cx="46" cy="68" r="4" fill="#1a1a1a"/>
+        <circle cx="66" cy="68" r="4" fill="#1a1a1a"/>
+        <circle cx="48" cy="66" r="1.5" fill="white"/>
+        <circle cx="68" cy="66" r="1.5" fill="white"/>
+        <path d="M 41 60 Q 45 57 49 60" stroke="#5a3010" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 61 60 Q 65 57 69 60" stroke="#5a3010" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="51" cy="76" r="2.5" fill="#8B5E3C"/>
+        <circle cx="59" cy="76" r="2.5" fill="#8B5E3C"/>
+        <path d="M 47 83 Q 55 90 63 83" stroke="#8B5E3C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="flip-card-wrap">
+        <div class="flip-card-inner" id="card-seconds" data-value="">
+          <div class="card-half top-half" id="top-seconds"><span>00</span></div>
+          <div class="card-half bottom-half" id="bot-seconds"><span>00</span></div>
+        </div>
+      </div>
+      <div class="unit-label">Seconds</div>
+    </div>
+  </div><!-- end units-row -->
+
+  <button class="reset-btn" onclick="resetToSetup()">↩ Reset</button>
+</div><!-- end #countdown -->
+
+<!-- ══════════════ EXPIRED PANEL ══════════════ -->
+<div id="expired-panel" class="hidden">
+  <div class="expired-title">🎉 Time's Up! 🎉</div>
+
+  <div class="cymbal-stage">
+    <!-- Left cymbal monkey — both arms raised with cymbals -->
+    <svg class="cymbal-monkey-left" width="160" height="220" viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Tail -->
+      <path d="M 108 175 Q 138 162 130 138 Q 122 120 110 126" stroke="#8B5E3C" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <!-- Body -->
+      <ellipse cx="80" cy="168" rx="36" ry="40" fill="#c68642"/>
+      <!-- Tummy -->
+      <ellipse cx="80" cy="173" rx="21" ry="26" fill="#f5cba7"/>
+      <!-- Left cymbal arm -->
+      <g class="cymbal-arm-left">
+        <path d="M 48 152 Q 22 125 14 88" stroke="#c68642" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <circle cx="13" cy="86" r="10" fill="#c68642"/>
+        <line x1="13" y1="76" x2="13" y2="86" stroke="#8B5E3C" stroke-width="3.5"/>
+        <ellipse cx="13" cy="62" rx="28" ry="9" fill="#d4ac0d" stroke="#a88200" stroke-width="2"/>
+        <ellipse cx="13" cy="62" rx="7" ry="3" fill="#ffe066"/>
+      </g>
+      <!-- Right cymbal arm -->
+      <g class="cymbal-arm-right">
+        <path d="M 112 152 Q 138 125 146 88" stroke="#c68642" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <circle cx="147" cy="86" r="10" fill="#c68642"/>
+        <line x1="147" y1="76" x2="147" y2="86" stroke="#8B5E3C" stroke-width="3.5"/>
+        <ellipse cx="147" cy="62" rx="28" ry="9" fill="#d4ac0d" stroke="#a88200" stroke-width="2"/>
+        <ellipse cx="147" cy="62" rx="7" ry="3" fill="#ffe066"/>
+      </g>
+      <!-- Head -->
+      <circle cx="80" cy="108" r="36" fill="#c68642"/>
+      <!-- Left ear -->
+      <circle cx="46" cy="110" r="14" fill="#c68642"/>
+      <circle cx="46" cy="110" r="9" fill="#f5cba7"/>
+      <!-- Right ear -->
+      <circle cx="114" cy="110" r="14" fill="#c68642"/>
+      <circle cx="114" cy="110" r="9" fill="#f5cba7"/>
+      <!-- Face patch -->
+      <ellipse cx="80" cy="118" rx="22" ry="17" fill="#f5cba7"/>
+      <!-- Eyes -->
+      <circle cx="68" cy="101" r="9" fill="white"/>
+      <circle cx="92" cy="101" r="9" fill="white"/>
+      <circle cx="69" cy="102" r="5" fill="#1a1a1a"/>
+      <circle cx="93" cy="102" r="5" fill="#1a1a1a"/>
+      <circle cx="71" cy="100" r="2" fill="white"/>
+      <circle cx="95" cy="100" r="2" fill="white"/>
+      <!-- Excited eyebrows -->
+      <path d="M 62 92 Q 68 87 74 92" stroke="#5a3010" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M 86 92 Q 92 87 98 92" stroke="#5a3010" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- Nose -->
+      <circle cx="74" cy="112" r="3.5" fill="#8B5E3C"/>
+      <circle cx="86" cy="112" r="3.5" fill="#8B5E3C"/>
+      <!-- Big smile -->
+      <path d="M 66 122 Q 80 136 94 122" stroke="#8B5E3C" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    </svg>
+
+    <!-- Clang starburst -->
+    <svg class="clang-star" width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="30,2 34,22 50,10 38,26 58,30 38,34 50,50 34,38 30,58 26,38 10,50 22,34 2,30 22,26 10,10 26,22" fill="#ffe066" opacity="0.9"/>
+      <circle cx="30" cy="30" r="8" fill="white" opacity="0.9"/>
+    </svg>
+
+    <!-- Right cymbal monkey — mirror of left -->
+    <svg class="cymbal-monkey-right" width="160" height="220" viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg" style="transform: scaleX(-1);">
+      <path d="M 108 175 Q 138 162 130 138 Q 122 120 110 126" stroke="#8B5E3C" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="80" cy="168" rx="36" ry="40" fill="#c68642"/>
+      <ellipse cx="80" cy="173" rx="21" ry="26" fill="#f5cba7"/>
+      <g class="cymbal-arm-left">
+        <path d="M 48 152 Q 22 125 14 88" stroke="#c68642" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <circle cx="13" cy="86" r="10" fill="#c68642"/>
+        <line x1="13" y1="76" x2="13" y2="86" stroke="#8B5E3C" stroke-width="3.5"/>
+        <ellipse cx="13" cy="62" rx="28" ry="9" fill="#d4ac0d" stroke="#a88200" stroke-width="2"/>
+        <ellipse cx="13" cy="62" rx="7" ry="3" fill="#ffe066"/>
+      </g>
+      <g class="cymbal-arm-right">
+        <path d="M 112 152 Q 138 125 146 88" stroke="#c68642" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <circle cx="147" cy="86" r="10" fill="#c68642"/>
+        <line x1="147" y1="76" x2="147" y2="86" stroke="#8B5E3C" stroke-width="3.5"/>
+        <ellipse cx="147" cy="62" rx="28" ry="9" fill="#d4ac0d" stroke="#a88200" stroke-width="2"/>
+        <ellipse cx="147" cy="62" rx="7" ry="3" fill="#ffe066"/>
+      </g>
+      <circle cx="80" cy="108" r="36" fill="#c68642"/>
+      <circle cx="46" cy="110" r="14" fill="#c68642"/>
+      <circle cx="46" cy="110" r="9" fill="#f5cba7"/>
+      <circle cx="114" cy="110" r="14" fill="#c68642"/>
+      <circle cx="114" cy="110" r="9" fill="#f5cba7"/>
+      <ellipse cx="80" cy="118" rx="22" ry="17" fill="#f5cba7"/>
+      <circle cx="68" cy="101" r="9" fill="white"/>
+      <circle cx="92" cy="101" r="9" fill="white"/>
+      <circle cx="69" cy="102" r="5" fill="#1a1a1a"/>
+      <circle cx="93" cy="102" r="5" fill="#1a1a1a"/>
+      <circle cx="71" cy="100" r="2" fill="white"/>
+      <circle cx="95" cy="100" r="2" fill="white"/>
+      <path d="M 62 92 Q 68 87 74 92" stroke="#5a3010" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M 86 92 Q 92 87 98 92" stroke="#5a3010" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="74" cy="112" r="3.5" fill="#8B5E3C"/>
+      <circle cx="86" cy="112" r="3.5" fill="#8B5E3C"/>
+      <path d="M 66 122 Q 80 136 94 122" stroke="#8B5E3C" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <button class="cymbal-reset-btn" onclick="resetToSetup()">↩ New Countdown</button>
+</div>
+
+<script>
+  let intervalId = null;
+  let targetMs = null;
+  const units = ['days', 'hours', 'minutes', 'seconds'];
+
+  function toLocalDT(date) {
+    const off = date.getTimezoneOffset() * 60000;
+    return new Date(date - off).toISOString().slice(0, 16);
+  }
+
+  // Set defaults
+  const now = new Date();
+  document.getElementById('from-dt').value = toLocalDT(now);
+  document.getElementById('to-dt').value   = toLocalDT(new Date(now.getTime() + 3600000));
+
+  function startCountdown() {
+    const toVal = document.getElementById('to-dt').value;
+    const fromVal = document.getElementById('from-dt').value;
+    const errEl = document.getElementById('error-msg');
+
+    if (!toVal || !fromVal) { errEl.textContent = 'Please fill in both dates.'; return; }
+    const fromMs = new Date(fromVal).getTime();
+    const toMs   = new Date(toVal).getTime();
+    if (toMs <= fromMs) { errEl.textContent = '"Count To" must be after "Count From".'; return; }
+
+    errEl.textContent = '';
+    targetMs = toMs;
+
+    // Reset card display values
+    units.forEach(u => {
+      const card = document.getElementById('card-' + u);
+      card.dataset.value = '';
+    });
+
+    document.getElementById('setup-panel').classList.add('hidden');
+    document.getElementById('expired-panel').classList.add('hidden');
+    document.getElementById('countdown').classList.remove('hidden');
+
+    tick();
+    intervalId = setInterval(tick, 1000);
+  }
+
+  function tick() {
+    const diff = targetMs - Date.now();
+    if (diff <= 0) {
+      clearInterval(intervalId);
+      intervalId = null;
+      showExpired();
+      return;
+    }
+
+    const totalSec = Math.floor(diff / 1000);
+    const days    = Math.floor(totalSec / 86400);
+    const hours   = Math.floor((totalSec % 86400) / 3600);
+    const minutes = Math.floor((totalSec % 3600) / 60);
+    const seconds = totalSec % 60;
+
+    updateUnit('days',    pad(days, days >= 100 ? 3 : 2));
+    updateUnit('hours',   pad(hours, 2));
+    updateUnit('minutes', pad(minutes, 2));
+    updateUnit('seconds', pad(seconds, 2));
+  }
+
+  function pad(n, len) {
+    return String(n).padStart(len, '0');
+  }
+
+  function updateUnit(name, newVal) {
+    const card = document.getElementById('card-' + name);
+    const oldVal = card.dataset.value;
+    if (oldVal === newVal) return;
+
+    // Update static halves to new value
+    document.getElementById('top-' + name).querySelector('span').textContent = newVal;
+    document.getElementById('bot-' + name).querySelector('span').textContent = newVal;
+
+    // Trigger flip only if we have a previous value to animate from
+    if (oldVal !== '') {
+      triggerFlip(card, oldVal, newVal);
+    }
+
+    card.dataset.value = newVal;
+  }
+
+  function triggerFlip(card, oldVal, newVal) {
+    // Remove any existing flip elements
+    card.querySelectorAll('.card-flip-top, .card-flip-bottom').forEach(el => el.remove());
+
+    // Top flip: shows old value, folds down
+    const flipTop = document.createElement('div');
+    flipTop.className = 'card-flip-top';
+    const spanT = document.createElement('span');
+    spanT.textContent = oldVal;
+    flipTop.appendChild(spanT);
+
+    // Bottom flip: reveals new value from below
+    const flipBot = document.createElement('div');
+    flipBot.className = 'card-flip-bottom';
+    const spanB = document.createElement('span');
+    spanB.textContent = newVal;
+    flipBot.appendChild(spanB);
+
+    card.appendChild(flipTop);
+    card.appendChild(flipBot);
+
+    // Clean up after animation
+    setTimeout(() => {
+      flipTop.remove();
+      flipBot.remove();
+    }, 700);
+  }
+
+  function showExpired() {
+    document.getElementById('countdown').classList.add('hidden');
+    document.getElementById('expired-panel').classList.remove('hidden');
+  }
+
+  function resetToSetup() {
+    if (intervalId) { clearInterval(intervalId); intervalId = null; }
+    document.getElementById('countdown').classList.add('hidden');
+    document.getElementById('expired-panel').classList.add('hidden');
+    document.getElementById('setup-panel').classList.remove('hidden');
+    // Refresh default times
+    const n = new Date();
+    document.getElementById('from-dt').value = toLocalDT(n);
+    document.getElementById('to-dt').value   = toLocalDT(new Date(n.getTime() + 3600000));
+  }
+</script>
+</body>
+</html>
